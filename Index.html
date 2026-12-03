@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EY - Sorteo Convivio Fin de Año</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        ey: {
+                            yellow: '#FFE600',
+                            yellowHover: '#E6CF00',
+                            black: '#1A1A24',
+                            dark: '#121218',
+                            slate: '#2E2E38',
+                            lightGray: '#C4C4CD',
+                            offWhite: '#F6F6FA'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #121218;
+            color: #FFFFFF;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1A1A24;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2E2E38;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FFE600;
+        }
+
+        /* EY Diagonal Beam Accent */
+        .ey-beam {
+            background: linear-gradient(115deg, transparent 45%, #FFE600 45%, #FFE600 55%, transparent 55%);
+        }
+
+        /* Wheel Pointer Bounce Animation */
+        @keyframes pointerTick {
+            0% { transform: translateY(-50%) rotate(0deg); }
+            50% { transform: translateY(-50%) rotate(-25deg); }
+            100% { transform: translateY(-50%) rotate(0deg); }
+        }
+        .pointer-tick {
+            animation: pointerTick 0.1s ease-out;
+        }
+
+        /* Glowing Spin Button */
+        .btn-ey-glow {
+            box-shadow: 0 0 25px rgba(255, 230, 0, 0.35);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-ey-glow:hover:not(:disabled) {
+            box-shadow: 0 0 40px rgba(255, 230, 0, 0.65);
+            transform: translateY(-2px);
+        }
+        .btn-ey-glow:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        /* Subtle background grid */
+        .bg-grid-pattern {
+            background-image: radial-gradient(rgba(255, 230, 0, 0.08) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-grid-pattern selection:bg-ey-yellow selection:text-ey-black">
+
+    <!-- ===================================================================== -->
+    <!-- TOAST NOTIFICATION SYSTEM (Replaces alert/confirm)                    -->
+    <!-- ===================================================================== -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ===================================================================== -->
+    <!-- CUSTOM CONFIRMATION MODAL                                             -->
+    <!-- ===================================================================== -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-ey-black border border-ey-slate rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-full bg-ey-yellow/20 text-ey-yellow flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar acción</h3>
+            </div>
+            <p id="confirm-message" class="text-ey-lightGray text-sm mb-6 leading-relaxed">¿Estás seguro de continuar?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl bg-ey-slate hover:bg-ey-slate/80 text-white text-sm font-medium transition">
+                    Cancelar
+                </button>
+                <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl bg-ey-yellow hover:bg-ey-yellowHover text-ey-black text-sm font-bold transition">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: MOBILE REGISTRATION VIEW (?mode=register)                     -->
+    <!-- ===================================================================== -->
+    <div id="register-view" class="hidden min-h-screen flex-col justify-between p-4 sm:p-6 max-w-md mx-auto w-full">
+        <!-- Header -->
+        <header class="pt-4 pb-6 flex flex-col items-center text-center">
+            <!-- EY Custom SVG Logo -->
+            <div class="mb-4 flex flex-col items-center">
+                <svg class="w-16 h-16" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <polygon points="10,20 90,5 90,18 10,33" fill="#FFE600"/>
+                    <text x="14" y="82" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="54" letter-spacing="-2">EY</text>
+                </svg>
+                <span class="text-[11px] tracking-[0.2em] text-ey-lightGray uppercase mt-1">Building a better working world</span>
+            </div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-ey-yellow/15 border border-ey-yellow/30 text-ey-yellow text-xs font-semibold mb-2">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Convivio de Fin de Año</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Registro al Sorteo</h1>
+            <p class="text-ey-lightGray text-sm mt-1">Ingresa tus datos para aparecer en vivo en la ruleta de premios.</p>
+        </header>
+
+        <!-- Registration Card -->
+        <main class="my-auto">
+            <div id="reg-form-container" class="bg-ey-black border border-ey-slate rounded-2xl p-6 shadow-2xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-ey-yellow"></div>
+                
+                <form id="registration-form" class="space-y-5">
+                    <div>
+                        <label for="reg-name" class="block text-xs font-semibold uppercase tracking-wider text-ey-lightGray mb-2">
+                            Nombre y Apellido *
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-ey-lightGray">
+                                <i data-lucide="user" class="w-4 h-4"></i>
+                            </div>
+                            <input type="text" id="reg-name" required maxlength="45" placeholder="Ej. Ana López"
+                                class="w-full pl-10 pr-4 py-3.5 bg-ey-dark border border-ey-slate rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-ey-yellow focus:ring-1 focus:ring-ey-yellow transition text-base">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="reg-email" class="block text-xs font-semibold uppercase tracking-wider text-ey-lightGray mb-2">
+                            Correo Corporativo EY *
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-ey-lightGray">
+                                <i data-lucide="mail" class="w-4 h-4"></i>
+                            </div>
+                            <input type="email" id="reg-email" required maxlength="80" placeholder="nombre.apellido@gt.ey.com"
+                                class="w-full pl-10 pr-4 py-3.5 bg-ey-dark border border-ey-slate rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-ey-yellow focus:ring-1 focus:ring-ey-yellow transition text-base">
+                        </div>
+                        <p class="text-[11px] text-ey-lightGray mt-1.5 flex items-start gap-1.5 leading-relaxed">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-ey-yellow shrink-0 mt-0.5"></i>
+                            <span>Registro único con dominio corporativo válido: <strong class="text-white">@gt.ey.com</strong>, <strong class="text-white">@cr.ey.com</strong>, <strong class="text-white">@pa.ey.com</strong> o <strong class="text-white">@sl.ey.com</strong>.</span>
+                        </p>
+                    </div>
+
+                    <!-- Error / Duplicate Banner -->
+                    <div id="reg-error-box" class="hidden p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-sm flex items-start gap-2.5">
+                        <i data-lucide="alert-circle" class="w-5 h-5 text-red-400 shrink-0 mt-0.5"></i>
+                        <span id="reg-error-text">Este correo ya está registrado.</span>
+                    </div>
+
+                    <button type="submit" id="reg-submit-btn"
+                        class="w-full py-4 px-6 rounded-xl bg-ey-yellow hover:bg-ey-yellowHover text-ey-black font-extrabold text-base tracking-wide btn-ey-glow flex items-center justify-center gap-2 cursor-pointer">
+                        <span>¡Participar en la Rifa!</span>
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Success State Card (Shown after registering) -->
+            <div id="reg-success-container" class="hidden bg-ey-black border border-ey-yellow/40 rounded-2xl p-8 shadow-2xl text-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-ey-yellow"></div>
+                <div class="w-16 h-16 rounded-full bg-ey-yellow/20 text-ey-yellow flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="check-circle-2" class="w-9 h-9"></i>
+                </div>
+                <h2 class="text-2xl font-extrabold text-white mb-2">¡Ya estás en la ruleta!</h2>
+                <p class="text-ey-lightGray text-sm mb-6">
+                    Tu nombre ya apareció en la pantalla principal. ¡Mucha suerte en el sorteo!
+                </p>
+                <div class="bg-ey-dark rounded-xl p-4 border border-ey-slate text-left mb-6">
+                    <div class="text-xs text-ey-lightGray uppercase tracking-wider mb-1">Participante Registrado</div>
+                    <div id="registered-user-name" class="font-bold text-white text-lg truncate"></div>
+                    <div id="registered-user-email" class="text-ey-yellow text-sm truncate"></div>
+                </div>
+                <button id="register-another-btn" class="text-xs text-ey-lightGray hover:text-white underline transition">
+                    ¿Registrar a otro compañero desde este dispositivo?
+                </button>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="py-4 text-center">
+            <button id="switch-to-host-btn" class="text-xs text-ey-lightGray/60 hover:text-ey-yellow transition inline-flex items-center gap-1">
+                <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+                <span>Ir a pantalla principal de proyección</span>
+            </button>
+        </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: MAIN HOST / PROJECTOR VIEW (Default)                          -->
+    <!-- ===================================================================== -->
+    <div id="host-view" class="hidden min-h-screen flex-col">
+        <!-- Top Navigation Bar -->
+        <header class="bg-ey-black/90 backdrop-blur-md border-b border-ey-slate sticky top-0 z-30">
+            <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+                <!-- Brand -->
+                <div class="flex items-center gap-3 sm:gap-4">
+                    <svg class="w-10 h-10 sm:w-12 sm:h-12 shrink-0" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <polygon points="10,20 90,5 90,18 10,33" fill="#FFE600"/>
+                        <text x="14" y="82" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="54" letter-spacing="-2">EY</text>
+                    </svg>
+                    <div class="h-8 w-[1px] bg-ey-slate hidden sm:block"></div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white">Sorteo Fin de Año</h1>
+                            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-ey-yellow text-ey-black uppercase tracking-wider">EN VIVO</span>
+                        </div>
+                        <p class="text-xs text-ey-lightGray hidden sm:block">Building a better working world • Celebración Anual</p>
+                    </div>
+                </div>
+
+                <!-- Controls & Stats -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Active Count Pill -->
+                    <div class="flex items-center gap-2 bg-ey-dark border border-ey-slate px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl">
+                        <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+                        <span class="text-xs text-ey-lightGray hidden md:inline">En Ruleta:</span>
+                        <span id="header-active-count" class="text-sm sm:text-base font-extrabold text-ey-yellow">0</span>
+                    </div>
+
+                    <!-- Test / Mobile Preview Link -->
+                    <button id="open-mobile-sim-btn" title="Abrir vista de registro móvil"
+                        class="p-2 sm:px-3 sm:py-2 rounded-xl bg-ey-slate/60 hover:bg-ey-slate text-white text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+                        <i data-lucide="smartphone" class="w-4 h-4 text-ey-yellow"></i>
+                        <span class="hidden lg:inline">Vista Registro</span>
+                    </button>
+
+                    <!-- Sound Toggle -->
+                    <button id="sound-toggle-btn" title="Activar/Silenciar sonido"
+                        class="p-2 sm:p-2.5 rounded-xl bg-ey-slate/60 hover:bg-ey-slate text-white transition cursor-pointer">
+                        <i id="sound-icon-on" data-lucide="volume-2" class="w-5 h-5 text-ey-yellow"></i>
+                        <i id="sound-icon-off" data-lucide="volume-x" class="w-5 h-5 text-ey-lightGray hidden"></i>
+                    </button>
+
+                    <!-- Admin / Reset Menu Button -->
+                    <button id="toggle-admin-btn" title="Opciones de administración"
+                        class="p-2 sm:p-2.5 rounded-xl bg-ey-slate/60 hover:bg-ey-slate text-white transition cursor-pointer">
+                        <i data-lucide="settings" class="w-5 h-5 text-ey-lightGray"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Grid -->
+        <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- LEFT COLUMN: QR CODE & WINNERS HISTORY (4 Cols on Desktop) -->
+            <div class="lg:col-span-4 flex flex-col gap-6 order-2 lg:order-1">
+                
+                <!-- QR Code Card -->
+                <div class="bg-ey-black border border-ey-slate rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-1.5 h-full bg-ey-yellow"></div>
+                    <div class="flex items-start justify-between gap-4 mb-4">
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-widest text-ey-yellow">Paso 1 • Únete</span>
+                            <h2 class="text-lg sm:text-xl font-extrabold text-white mt-0.5">Escanea para Participar</h2>
+                            <p class="text-xs text-ey-lightGray mt-1">Apunta con la cámara de tu celular y registra tu correo único.</p>
+                        </div>
+                        <button id="expand-qr-btn" title="Ampliar código QR" class="p-2 rounded-lg bg-ey-slate/50 hover:bg-ey-slate text-ey-yellow transition shrink-0 cursor-pointer">
+                            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-4 bg-ey-dark p-4 rounded-xl border border-ey-slate/80">
+                        <!-- QR Container -->
+                        <div class="bg-white p-2.5 rounded-xl shrink-0 shadow-md flex items-center justify-center w-[144px] h-[144px]">
+                            <img id="qrcode-img" alt="Código QR de registro" class="w-full h-full object-contain hidden" />
+                            <div id="qrcode-canvas"></div>
+                        </div>
+                        <div class="text-center sm:text-left lg:text-center xl:text-left flex-1 min-w-0 w-full">
+                            <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-ey-yellow mb-1">
+                                <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                                <span>Sincronización en vivo</span>
+                            </div>
+                            <p class="text-xs text-ey-lightGray leading-relaxed mb-2.5">
+                                Al completar tu registro aparecerás automáticamente en la ruleta.
+                            </p>
+                            <button id="copy-link-btn" class="w-full py-2 px-3 rounded-lg bg-ey-slate hover:bg-ey-slate/80 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                <i data-lucide="copy" class="w-3.5 h-3.5 text-ey-yellow"></i>
+                                <span>Copiar enlace de registro</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Preview / Local URL Helper Bar -->
+                    <div id="qr-url-editor-box" class="mt-3 pt-3 border-t border-ey-slate/70">
+                        <div id="qr-preview-warning" class="hidden mb-2.5 p-3 rounded-xl bg-ey-yellow/15 border border-ey-yellow/40 text-[11px] text-ey-lightGray space-y-2">
+                            <div class="flex items-start gap-2 text-ey-yellow font-bold">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                                <span>¿Por qué el celular no abre este QR aún?</span>
+                            </div>
+                            <p class="leading-relaxed">
+                                Esta vista previa vive solo en tu navegador privado. Para que los celulares puedan escanear el QR mañana en el evento:
+                            </p>
+                            <ol class="list-decimal list-inside space-y-1 text-white/90">
+                                <li>Descarga esta app con el botón de abajo.</li>
+                                <li>Arrastra el archivo a <strong class="text-ey-yellow">app.netlify.com/drop</strong> (gratis, sin cuenta).</li>
+                                <li>Pega aquí el enlace <code class="text-ey-yellow">https://...</code> que te genere.</li>
+                            </ol>
+                            <button id="download-standalone-btn" type="button"
+                                class="w-full mt-1 py-2 px-3 rounded-lg bg-ey-slate hover:bg-ey-slate/80 text-white font-bold text-xs flex items-center justify-center gap-1.5 border border-ey-yellow/30 transition cursor-pointer">
+                                <i data-lucide="download" class="w-3.5 h-3.5 text-ey-yellow"></i>
+                                <span>1. Descargar App (.html) para publicar</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="custom-qr-url-input" class="block text-[10px] font-bold uppercase tracking-wider text-ey-lightGray">
+                                2. Enlace Público del QR
+                            </label>
+                            <span id="qr-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                                Vista Previa
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <input type="url" id="custom-qr-url-input" placeholder="Pega aquí tu enlace https://..."
+                                class="flex-1 min-w-0 px-2.5 py-1.5 bg-ey-dark border border-ey-slate rounded-lg text-xs text-white placeholder-gray-500 focus:outline-none focus:border-ey-yellow">
+                            <button id="update-qr-url-btn" type="button" title="Actualizar código QR"
+                                class="px-2.5 py-1.5 rounded-lg bg-ey-yellow hover:bg-ey-yellowHover text-ey-black text-xs font-bold shrink-0 transition cursor-pointer">
+                                Aplicar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Previous Winners History Card -->
+                <div class="bg-ey-black border border-ey-slate rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col max-h-[460px]">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-8 h-8 rounded-lg bg-ey-yellow/15 text-ey-yellow flex items-center justify-center shrink-0">
+                                <i data-lucide="trophy" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <h2 class="text-base font-bold text-white truncate">Ganadores del Sorteo</h2>
+                                <p class="text-[11px] text-ey-lightGray truncate">Eliminados automáticamente</p>
+                            </div>
+                        </div>
+                        <span id="winners-count-badge" class="px-2.5 py-1 rounded-full bg-ey-slate text-ey-yellow text-xs font-extrabold shrink-0">0</span>
+                    </div>
+
+                    <!-- Reincorporate All Winners Button -->
+                    <button id="reincorporate-all-sidebar-btn" type="button"
+                        class="hidden w-full mb-3 py-2 px-3 rounded-xl bg-ey-yellow/15 hover:bg-ey-yellow/25 border border-ey-yellow/40 text-ey-yellow text-xs font-bold items-center justify-center gap-1.5 transition cursor-pointer">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span>Reincorporar Todos a la Ruleta</span>
+                    </button>
+
+                    <div id="winners-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                        <!-- Empty state -->
+                        <div id="winners-empty" class="text-center py-8 px-4 border border-dashed border-ey-slate rounded-xl">
+                            <i data-lucide="award" class="w-8 h-8 text-ey-slate mx-auto mb-2"></i>
+                            <p class="text-xs text-ey-lightGray">Aún no hay ganadores.<br>¡Gira la ruleta para comenzar!</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- CENTER COLUMN: INTERACTIVE ROULETTE WHEEL (5 Cols on Desktop) -->
+            <div class="lg:col-span-5 flex flex-col items-center justify-center order-1 lg:order-2">
+                <div class="bg-ey-black border border-ey-slate rounded-3xl p-4 sm:p-6 shadow-2xl w-full flex flex-col items-center relative">
+                    
+                    <!-- Wheel Container -->
+                    <div id="wheel-wrapper" class="relative w-full max-w-[460px] aspect-square flex items-center justify-center my-2">
+                        <!-- Outer Decorative Ring -->
+                        <div class="absolute inset-0 rounded-full border-[6px] border-ey-slate shadow-[0_0_50px_rgba(0,0,0,0.8)] pointer-events-none"></div>
+                        
+                        <!-- Canvas -->
+                        <canvas id="roulette-canvas" class="w-full h-full rounded-full block"></canvas>
+
+                        <!-- Right Pointer / Ticker -->
+                        <div id="wheel-pointer" class="absolute -right-3 sm:-right-4 top-1/2 -translate-y-1/2 z-20 drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)] pointer-events-none">
+                            <svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M4 22L38 6L32 22L38 38L4 22Z" fill="#FFE600" stroke="#121218" stroke-width="3" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+
+                        <!-- Center Hub Button -->
+                        <button id="center-spin-btn"
+                            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-ey-black border-4 border-ey-yellow shadow-[0_0_25px_rgba(255,230,0,0.4)] flex flex-col items-center justify-center z-10 hover:scale-105 active:scale-95 transition cursor-pointer group">
+                            <span class="text-ey-yellow font-black text-base sm:text-lg tracking-wider group-hover:scale-110 transition">GIRAR</span>
+                            <span class="text-[9px] text-ey-lightGray uppercase tracking-widest">EY 2026</span>
+                        </button>
+                    </div>
+
+                    <!-- Primary Action Button Below Wheel -->
+                    <div class="w-full max-w-sm mt-4 flex flex-col items-center gap-2">
+                        <button id="main-spin-btn"
+                            class="w-full py-4 px-8 rounded-2xl bg-ey-yellow hover:bg-ey-yellowHover disabled:bg-ey-slate disabled:text-gray-500 disabled:shadow-none text-ey-black font-black text-lg tracking-wide btn-ey-glow flex items-center justify-center gap-3 cursor-pointer">
+                            <i data-lucide="play" class="w-6 h-6 fill-current"></i>
+                            <span id="spin-btn-text">¡GIRAR RULETA!</span>
+                        </button>
+                        <p id="wheel-status-text" class="text-xs text-ey-lightGray text-center">
+                            Esperando participantes registrados...
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: ACTIVE PARTICIPANTS & ADMIN (3 Cols on Desktop) -->
+            <div class="lg:col-span-3 flex flex-col gap-6 order-3">
+                
+                <!-- Active Participants List -->
+                <div class="bg-ey-black border border-ey-slate rounded-2xl p-5 shadow-xl flex flex-col h-[560px]">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="users" class="w-5 h-5 text-ey-yellow"></i>
+                            <h2 class="text-base font-bold text-white">Participantes</h2>
+                        </div>
+                        <span id="sidebar-active-count" class="px-2.5 py-0.5 rounded-full bg-ey-yellow text-ey-black text-xs font-extrabold">0</span>
+                    </div>
+
+                    <!-- Search Input -->
+                    <div class="relative mb-3">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-ey-lightGray">
+                            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <input type="text" id="participant-search" placeholder="Buscar por nombre o correo..."
+                            class="w-full pl-8 pr-3 py-2 bg-ey-dark border border-ey-slate rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:border-ey-yellow transition">
+                    </div>
+
+                    <!-- Participants Scroll List -->
+                    <div id="participants-list" class="flex-1 overflow-y-auto space-y-2 pr-1">
+                        <!-- Empty state -->
+                        <div id="participants-empty" class="text-center py-10 px-3">
+                            <i data-lucide="qr-code" class="w-8 h-8 text-ey-slate mx-auto mb-2"></i>
+                            <p class="text-xs text-ey-lightGray">Escanea el código QR para ser el primero en aparecer aquí.</p>
+                        </div>
+                    </div>
+
+                    <!-- Quick Manual Add Toggle -->
+                    <div class="pt-3 mt-3 border-t border-ey-slate">
+                        <button id="toggle-manual-add-btn" class="w-full py-2 px-3 rounded-xl bg-ey-dark hover:bg-ey-slate/70 border border-ey-slate text-xs font-semibold text-ey-lightGray hover:text-white flex items-center justify-center gap-1.5 transition cursor-pointer">
+                            <i data-lucide="user-plus" class="w-3.5 h-3.5 text-ey-yellow"></i>
+                            <span>Agregar participante manual</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- WINNER CELEBRATION MODAL                                              -->
+    <!-- ===================================================================== -->
+    <div id="winner-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="bg-ey-black border-2 border-ey-yellow rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-[0_0_80px_rgba(255,230,0,0.3)] text-center relative overflow-hidden transform transition-all">
+            <!-- Top Yellow Accent -->
+            <div class="absolute top-0 left-0 w-full h-2 bg-ey-yellow"></div>
+            
+            <!-- Round Badge -->
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-ey-yellow text-ey-black text-xs font-black uppercase tracking-widest mb-4">
+                <i data-lucide="trophy" class="w-4 h-4"></i>
+                <span id="winner-round-label">GANADOR PREMIO #1</span>
+            </div>
+
+            <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight mb-2 break-words" id="winner-modal-name">
+                Nombre del Ganador
+            </h2>
+            
+            <p class="text-ey-yellow font-medium text-sm sm:text-base mb-6 break-all" id="winner-modal-email">
+                correo@ey.com
+            </p>
+
+            <div class="bg-ey-dark/90 border border-ey-slate rounded-2xl p-4 mb-6 text-xs text-ey-lightGray">
+                Al confirmar, este participante pasará al historial de ganadores y será eliminado de la ruleta para los siguientes premios.
+            </div>
+
+            <button id="confirm-winner-btn"
+                class="w-full py-4 px-6 rounded-2xl bg-ey-yellow hover:bg-ey-yellowHover text-ey-black font-black text-base tracking-wide btn-ey-glow flex items-center justify-center gap-2 cursor-pointer">
+                <i data-lucide="check-circle" class="w-5 h-5"></i>
+                <span>Confirmar Ganador y Eliminar de la Ruleta</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- EXPANDED QR MODAL (For Projector Display)                             -->
+    <!-- ===================================================================== -->
+    <div id="qr-modal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="bg-ey-black border border-ey-slate rounded-3xl max-w-md w-full p-8 text-center relative shadow-2xl">
+            <button id="close-qr-modal-btn" class="absolute top-4 right-4 p-2 rounded-xl bg-ey-slate hover:bg-ey-slate/80 text-white transition cursor-pointer">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-ey-yellow/15 text-ey-yellow text-xs font-bold mb-3">
+                <span>SORTEO EY FIN DE AÑO</span>
+            </div>
+            <h3 class="text-2xl font-extrabold text-white mb-2">¡Escanea y Participa!</h3>
+            <p class="text-sm text-ey-lightGray mb-6">Registra tu nombre y correo único para entrar a la ruleta.</p>
+            
+            <div class="bg-white p-5 rounded-2xl inline-block shadow-xl mb-6">
+                <img id="qrcode-modal-img" alt="Código QR Ampliado" class="w-[260px] h-[260px] object-contain hidden" />
+                <div id="qrcode-modal-canvas"></div>
+            </div>
+
+            <div class="text-xs text-ey-lightGray break-all bg-ey-dark p-3 rounded-xl border border-ey-slate" id="qr-url-display"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MANUAL ADD / ADMIN PANEL MODAL                                        -->
+    <!-- ===================================================================== -->
+    <div id="admin-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-ey-black border border-ey-slate rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-5 h-5 text-ey-yellow"></i>
+                    <h3 class="text-lg font-bold text-white">Administración del Sorteo</h3>
+                </div>
+                <button id="close-admin-modal-btn" class="p-1.5 rounded-lg bg-ey-slate/60 hover:bg-ey-slate text-white transition cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Manual Add Form -->
+            <form id="manual-add-form" class="space-y-3 pb-6 border-b border-ey-slate">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-ey-yellow">Agregar Participante Manualmente</h4>
+                <div>
+                    <input type="text" id="manual-name" required placeholder="Nombre y apellido"
+                        class="w-full px-3.5 py-2.5 bg-ey-dark border border-ey-slate rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-ey-yellow">
+                </div>
+                <div>
+                    <input type="email" id="manual-email" required placeholder="nombre.apellido@gt.ey.com"
+                        class="w-full px-3.5 py-2.5 bg-ey-dark border border-ey-slate rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-ey-yellow">
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-ey-yellow hover:bg-ey-yellowHover text-ey-black font-bold text-sm transition cursor-pointer">
+                    Agregar a la Ruleta
+                </button>
+            </form>
+
+            <!-- Demo / Reset Actions -->
+            <div class="pt-5 space-y-3">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-ey-lightGray">Herramientas del Evento</h4>
+                
+                <button id="seed-demo-btn" class="w-full py-2.5 px-4 rounded-xl bg-ey-slate hover:bg-ey-slate/80 text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i data-lucide="users" class="w-4 h-4 text-ey-yellow"></i>
+                    <span>Cargar 8 participantes de prueba</span>
+                </button>
+
+                <button id="restore-winners-btn" class="w-full py-2.5 px-4 rounded-xl bg-ey-slate hover:bg-ey-slate/80 text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4 text-ey-yellow"></i>
+                    <span>Devolver ganadores previos a la ruleta</span>
+                </button>
+
+                <button id="reset-all-btn" class="w-full py-2.5 px-4 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Reiniciar todo el sorteo (Borrar datos)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- FIREBASE & APPLICATION LOGIC                                          -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            doc, 
+            setDoc, 
+            getDoc, 
+            updateDoc, 
+            deleteDoc, 
+            onSnapshot 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // ---------------------------------------------------------------------
+        // 1. GLOBAL STATE & ROUTING
+        // ---------------------------------------------------------------------
+        const urlParams = new URLSearchParams(window.location.search);
+        let isRegisterMode = urlParams.get('mode') === 'register';
+
+        let allParticipants = [];
+        let activeParticipants = [];
+        let pastWinners = [];
+        let currentSelectedWinner = null;
+
+        // Wheel State
+        let currentAngle = 0;
+        let isSpinning = false;
+        let lastTickIndex = -1;
+
+        // ---------------------------------------------------------------------
+        // 2. SOUND ENGINE (Web Audio API - No external files needed)
+        // ---------------------------------------------------------------------
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.spinMusicTimer = null;
+                this.spinStep = 0;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            startSpinMusic() {
+                this.stopSpinMusic();
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                // Upbeat festive suspense synth bassline & arpeggio pattern
+                const bassNotes = [130.81, 130.81, 155.56, 174.61, 196.00, 196.00, 233.08, 196.00]; // C3 groove
+                const leadNotes = [523.25, 622.25, 698.46, 783.99, 932.33, 783.99, 698.46, 622.25]; // C5 suspense arp
+                this.spinStep = 0;
+
+                const playStep = () => {
+                    if (this.muted || !this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const idx = this.spinStep % bassNotes.length;
+
+                    // Groove Bass Pulse
+                    const bassOsc = this.ctx.createOscillator();
+                    const bassGain = this.ctx.createGain();
+                    bassOsc.type = 'sawtooth';
+                    bassOsc.frequency.setValueAtTime(bassNotes[idx], now);
+
+                    // Lowpass filter for warm punchy bass
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(420, now);
+
+                    bassGain.gain.setValueAtTime(0.14, now);
+                    bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+                    bassOsc.connect(filter);
+                    filter.connect(bassGain);
+                    bassGain.connect(this.ctx.destination);
+                    bassOsc.start(now);
+                    bassOsc.stop(now + 0.14);
+
+                    // Sparkling Arpeggio Synth
+                    const leadOsc = this.ctx.createOscillator();
+                    const leadGain = this.ctx.createGain();
+                    leadOsc.type = 'triangle';
+                    leadOsc.frequency.setValueAtTime(leadNotes[idx], now);
+
+                    leadGain.gain.setValueAtTime(0.08, now);
+                    leadGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+                    leadOsc.connect(leadGain);
+                    leadGain.connect(this.ctx.destination);
+                    leadOsc.start(now);
+                    leadOsc.stop(now + 0.13);
+
+                    this.spinStep++;
+                };
+
+                playStep();
+                this.spinMusicTimer = setInterval(playStep, 145);
+            }
+            stopSpinMusic() {
+                if (this.spinMusicTimer) {
+                    clearInterval(this.spinMusicTimer);
+                    this.spinMusicTimer = null;
+                }
+            }
+            playTick() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(920, now);
+                osc.frequency.exponentialRampToValueAtTime(320, now + 0.045);
+
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            }
+            playWinFanfare() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+                const times = [0, 0.12, 0.24, 0.36, 0.54, 0.68];
+                const durations = [0.15, 0.15, 0.15, 0.22, 0.15, 0.55];
+
+                notes.forEach((freq, idx) => {
+                    const start = this.ctx.currentTime + times[idx];
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, start);
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(1800, start);
+
+                    gain.gain.setValueAtTime(0.18, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + durations[idx]);
+
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + durations[idx] + 0.02);
+                });
+            }
+        }
+        const sound = new SoundEngine();
+
+        // ---------------------------------------------------------------------
+        // 3. UI HELPERS (Toasts & Custom Confirm Modal)
+        // ---------------------------------------------------------------------
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-ey-black border-ey-yellow text-white',
+                error: 'bg-red-950/95 border-red-500 text-red-100',
+                info: 'bg-ey-black border-ey-slate text-white'
+            };
+            const icons = {
+                success: '<i data-lucide="check-circle" class="w-5 h-5 text-ey-yellow shrink-0"></i>',
+                error: '<i data-lucide="alert-circle" class="w-5 h-5 text-red-400 shrink-0"></i>',
+                info: '<i data-lucide="info" class="w-5 h-5 text-ey-yellow shrink-0"></i>'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 p-4 rounded-xl border shadow-2xl text-sm font-medium transition-all duration-300 transform translate-y-0 opacity-100 ${styles[type] || styles.info}`;
+            toast.innerHTML = `${icons[type] || icons.info}<span class="flex-1">${message}</span>`;
+            
+            container.appendChild(toast);
+            lucide.createIcons({ root: toast });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        function customConfirm(title, message) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-message').textContent = message;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                const okBtn = document.getElementById('confirm-ok-btn');
+                const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+                const cleanup = (result) => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    okBtn.replaceWith(okBtn.cloneNode(true));
+                    cancelBtn.replaceWith(cancelBtn.cloneNode(true));
+                    resolve(result);
+                };
+
+                document.getElementById('confirm-ok-btn').addEventListener('click', () => cleanup(true));
+                document.getElementById('confirm-cancel-btn').addEventListener('click', () => cleanup(false));
+            });
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. FIREBASE INITIALIZATION & STORAGE FALLBACK
+        // ---------------------------------------------------------------------
+        let db = null;
+        let auth = null;
+        let useFirebase = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ey-year-end-raffle';
+        const ALLOWED_EY_DOMAINS = ['@gt.ey.com', '@cr.ey.com', '@pa.ey.com', '@sl.ey.com'];
+
+        function validateEYEmail(email) {
+            const clean = email.trim().toLowerCase();
+            const isValidFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean);
+            if (!isValidFormat) {
+                return { valid: false, message: "Por favor ingresa un correo electrónico válido." };
+            }
+            const hasAllowedDomain = ALLOWED_EY_DOMAINS.some(domain => clean.endsWith(domain));
+            if (!hasAllowedDomain) {
+                return { 
+                    valid: false, 
+                    message: "Solo se permiten correos corporativos EY (@gt.ey.com, @cr.ey.com, @pa.ey.com o @sl.ey.com)." 
+                };
+            }
+            return { valid: true, email: clean };
+        }
+
+        function emailToDocId(email) {
+            return email.trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
+        }
+
+        // LocalStorage fallback helpers (if Firebase config is absent)
+        const LOCAL_STORAGE_KEY = `ey_raffle_participants_${appId}`;
+        function loadLocalParticipants() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch {
+                return [];
+            }
+        }
+        function saveLocalParticipants(list) {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
+            processParticipantsSnapshot(list);
+        }
+
+        async function initBackend() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    useFirebase = true;
+                    subscribeToParticipants();
+                } else {
+                    throw new Error("No Firebase config found, using LocalStorage sync");
+                }
+            } catch (err) {
+                console.warn("Using LocalStorage mode:", err.message);
+                useFirebase = false;
+                processParticipantsSnapshot(loadLocalParticipants());
+                window.addEventListener('storage', (e) => {
+                    if (e.key === LOCAL_STORAGE_KEY) {
+                        processParticipantsSnapshot(loadLocalParticipants());
+                    }
+                });
+            }
+        }
+
+        function subscribeToParticipants() {
+            if (!useFirebase || !db) return;
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'ey_raffle_participants');
+            onSnapshot(colRef, (snapshot) => {
+                const list = [];
+                snapshot.forEach((docSnap) => {
+                    list.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                processParticipantsSnapshot(list);
+            }, (error) => {
+                console.error("Firestore listener error:", error);
+                showToast("Error de sincronización en tiempo real.", "error");
+            });
+        }
+
+        function processParticipantsSnapshot(list) {
+            allParticipants = list;
+            
+            // Active participants: status === 'active'
+            activeParticipants = list
+                .filter(p => p.status === 'active')
+                .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+            // Winners: status === 'winner', ordered by wonOrder ascending
+            pastWinners = list
+                .filter(p => p.status === 'winner')
+                .sort((a, b) => (a.wonOrder || 0) - (b.wonOrder || 0));
+
+            updateUI();
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. DATA OPERATIONS (Register, Win/Remove, Reincorporate, Reset)
+        // ---------------------------------------------------------------------
+        async function registerParticipant(name, email) {
+            const cleanName = name.trim().replace(/\s+/g, ' ');
+            const nameParts = cleanName.split(' ');
+            if (nameParts.length < 2 || nameParts[0].length < 2 || nameParts[1].length < 2) {
+                throw new Error("Por favor ingresa tu nombre y apellido completos.");
+            }
+
+            const emailCheck = validateEYEmail(email);
+            if (!emailCheck.valid) {
+                throw new Error(emailCheck.message);
+            }
+            const cleanEmail = emailCheck.email;
+            const docId = emailToDocId(cleanEmail);
+
+            const newParticipant = {
+                id: docId,
+                name: cleanName,
+                email: cleanEmail,
+                status: 'active',
+                createdAt: Date.now(),
+                wonOrder: null
+            };
+
+            if (useFirebase && db) {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'ey_raffle_participants', docId);
+                const existing = await getDoc(docRef);
+                if (existing.exists()) {
+                    throw new Error(`El correo ${cleanEmail} ya se encuentra registrado en el sorteo.`);
+                }
+                await setDoc(docRef, newParticipant);
+            } else {
+                const current = loadLocalParticipants();
+                if (current.some(p => p.email.toLowerCase() === cleanEmail || p.id === docId)) {
+                    throw new Error(`El correo ${cleanEmail} ya se encuentra registrado en el sorteo.`);
+                }
+                current.push(newParticipant);
+                saveLocalParticipants(current);
+            }
+            return newParticipant;
+        }
+
+        async function markParticipantAsWinner(participant) {
+            const nextOrder = pastWinners.length + 1;
+            if (useFirebase && db) {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'ey_raffle_participants', participant.id);
+                await updateDoc(docRef, {
+                    status: 'winner',
+                    wonOrder: nextOrder,
+                    wonAt: Date.now()
+                });
+            } else {
+                const current = loadLocalParticipants();
+                const idx = current.findIndex(p => p.id === participant.id);
+                if (idx !== -1) {
+                    current[idx].status = 'winner';
+                    current[idx].wonOrder = nextOrder;
+                    current[idx].wonAt = Date.now();
+                    saveLocalParticipants(current);
+                }
+            }
+        }
+
+        async function reincorporateSingleWinner(participant) {
+            if (useFirebase && db) {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'ey_raffle_participants', participant.id);
+                await updateDoc(docRef, {
+                    status: 'active',
+                    wonOrder: null
+                });
+            } else {
+                const current = loadLocalParticipants();
+                const idx = current.findIndex(p => p.id === participant.id);
+                if (idx !== -1) {
+                    current[idx].status = 'active';
+                    current[idx].wonOrder = null;
+                    saveLocalParticipants(current);
+                }
+            }
+            showToast(`${participant.name} volvió a entrar a la ruleta.`, "success");
+        }
+
+        async function restoreAllWinners() {
+            if (pastWinners.length === 0) {
+                showToast("No hay ganadores previos para reincorporar.", "info");
+                return;
+            }
+            if (useFirebase && db) {
+                for (const w of pastWinners) {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'ey_raffle_participants', w.id);
+                    await updateDoc(docRef, { status: 'active', wonOrder: null });
+                }
+            } else {
+                const current = loadLocalParticipants().map(p => ({
+                    ...p,
+                    status: 'active',
+                    wonOrder: null
+                }));
+                saveLocalParticipants(current);
+            }
+            showToast("¡Todos los ganadores han sido reincorporados a la ruleta!", "success");
+        }
+
+        async function resetEntireRaffle() {
+            if (useFirebase && db) {
+                for (const p of allParticipants) {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'ey_raffle_participants', p.id);
+                    await deleteDoc(docRef);
+                }
+            } else {
+                saveLocalParticipants([]);
+            }
+            showToast("Sorteo reiniciado por completo.", "info");
+        }
+
+        async function seedDemoParticipants() {
+            const demos = [
+                { name: "Carlos Mendoza", email: "carlos.mendoza@gt.ey.com" },
+                { name: "Sofía Hernández", email: "sofia.hernandez@cr.ey.com" },
+                { name: "Diego Ramírez", email: "diego.ramirez@pa.ey.com" },
+                { name: "Valeria Castillo", email: "valeria.castillo@sl.ey.com" },
+                { name: "Andrés Morales", email: "andres.morales@gt.ey.com" },
+                { name: "Camila Ortega", email: "camila.ortega@cr.ey.com" },
+                { name: "Javier Morales", email: "javier.morales@pa.ey.com" },
+                { name: "Mariana Salazar", email: "mariana.salazar@sl.ey.com" }
+            ];
+            let added = 0;
+            for (const d of demos) {
+                try {
+                    await registerParticipant(d.name, d.email);
+                    added++;
+                } catch {
+                    // Skip if already registered
+                }
+            }
+            showToast(`Se agregaron ${added} participantes de prueba.`, "success");
+        }
+
+        // ---------------------------------------------------------------------
+        // 6. QR CODE GENERATION & PUBLIC URL MANAGEMENT
+        // ---------------------------------------------------------------------
+        let customBaseUrl = localStorage.getItem('ey_custom_qr_base_url') || '';
+
+        function isPreviewEnvironment() {
+            const href = window.location.href || '';
+            const proto = window.location.protocol || '';
+            return proto === 'blob:' || proto === 'file:' || href.includes('srcdoc') || href.includes('googleusercontent.com/UserContent');
+        }
+
+        function getRegistrationUrl() {
+            let base = customBaseUrl.trim();
+            if (!base) {
+                if (isPreviewEnvironment()) {
+                    base = 'https://tu-sorteo-ey.netlify.app/';
+                } else {
+                    const url = new URL(window.location.href);
+                    url.search = '';
+                    url.hash = '';
+                    base = url.toString();
+                }
+            }
+            try {
+                const finalUrl = new URL(base);
+                finalUrl.searchParams.set('mode', 'register');
+                return finalUrl.toString();
+            } catch {
+                return base.includes('?') ? `${base}&mode=register` : `${base}?mode=register`;
+            }
+        }
+
+        function renderQRCodes() {
+            const regUrl = getRegistrationUrl();
+            const isPreview = isPreviewEnvironment() && !customBaseUrl.trim();
+
+            const warningBox = document.getElementById('qr-preview-warning');
+            const statusBadge = document.getElementById('qr-status-badge');
+            const urlInput = document.getElementById('custom-qr-url-input');
+            const modalUrlDisplay = document.getElementById('qr-url-display');
+
+            if (urlInput && !urlInput.value && customBaseUrl) {
+                urlInput.value = customBaseUrl;
+            }
+            if (modalUrlDisplay) {
+                modalUrlDisplay.textContent = regUrl;
+            }
+
+            if (isPreview) {
+                warningBox.classList.remove('hidden');
+                statusBadge.textContent = 'Vista Previa';
+                statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300';
+            } else {
+                warningBox.classList.add('hidden');
+                statusBadge.textContent = 'Enlace Público Activo';
+                statusBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-green-500/20 text-green-300';
+            }
+
+            // Generate high-contrast scannable QR image with local QRCode.js fallback
+            const encodedUrl = encodeURIComponent(regUrl);
+            const qrApiSmall = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=1&data=${encodedUrl}`;
+            const qrApiLarge = `https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=1&data=${encodedUrl}`;
+
+            const imgSmall = document.getElementById('qrcode-img');
+            const canvasSmall = document.getElementById('qrcode-canvas');
+            const imgLarge = document.getElementById('qrcode-modal-img');
+            const canvasLarge = document.getElementById('qrcode-modal-canvas');
+
+            imgSmall.onload = () => {
+                imgSmall.classList.remove('hidden');
+                canvasSmall.classList.add('hidden');
+            };
+            imgSmall.onerror = () => {
+                imgSmall.classList.add('hidden');
+                canvasSmall.classList.remove('hidden');
+                canvasSmall.innerHTML = '';
+                new QRCode(canvasSmall, {
+                    text: regUrl,
+                    width: 124,
+                    height: 124,
+                    colorDark: "#121218",
+                    colorLight: "#FFFFFF",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            };
+            imgSmall.src = qrApiSmall;
+
+            imgLarge.onload = () => {
+                imgLarge.classList.remove('hidden');
+                canvasLarge.classList.add('hidden');
+            };
+            imgLarge.onerror = () => {
+                imgLarge.classList.add('hidden');
+                canvasLarge.classList.remove('hidden');
+                canvasLarge.innerHTML = '';
+                new QRCode(canvasLarge, {
+                    text: regUrl,
+                    width: 260,
+                    height: 260,
+                    colorDark: "#121218",
+                    colorLight: "#FFFFFF",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            };
+            imgLarge.src = qrApiLarge;
+        }
+
+        // ---------------------------------------------------------------------
+        // 7. ROULETTE WHEEL CANVAS RENDERING & ANIMATION
+        // ---------------------------------------------------------------------
+        const canvas = document.getElementById('roulette-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // EY Corporate Wheel Segment Palette
+        const WHEEL_COLORS = [
+            { bg: '#FFE600', text: '#121218' }, // EY Yellow
+            { bg: '#1A1A24', text: '#FFFFFF' }, // EY Deep Black
+            { bg: '#2E2E38', text: '#FFE600' }, // EY Slate Gray
+            { bg: '#F6F6FA', text: '#121218' }  // EY Off White
+        ];
+
+        function resizeCanvas() {
+            const wrapper = document.getElementById('wheel-wrapper');
+            if (!wrapper) return;
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawWheel();
+        }
+
+        function getSegmentIndexAtPointer(angleRad, count) {
+            if (count <= 0) return -1;
+            const sliceAngle = (2 * Math.PI) / count;
+            // Pointer is on the right side (angle = 0 rad)
+            const normalized = ((2 * Math.PI) - (angleRad % (2 * Math.PI))) % (2 * Math.PI);
+            return Math.floor(normalized / sliceAngle) % count;
+        }
+
+        function drawWheel() {
+            const wrapper = document.getElementById('wheel-wrapper');
+            if (!wrapper) return;
+            const size = wrapper.getBoundingClientRect().width;
+            if (size <= 0) return;
+
+            const center = size / 2;
+            const radius = center - 8;
+
+            ctx.clearRect(0, 0, size, size);
+
+            const count = activeParticipants.length;
+
+            if (count === 0) {
+                // Draw empty placeholder wheel
+                ctx.beginPath();
+                ctx.arc(center, center, radius, 0, 2 * Math.PI);
+                ctx.fillStyle = '#1A1A24';
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = '#2E2E38';
+                ctx.stroke();
+
+                ctx.fillStyle = '#C4C4CD';
+                ctx.font = '600 15px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Escanea el QR para unirte', center, center - 68);
+                return;
+            }
+
+            const sliceAngle = (2 * Math.PI) / count;
+
+            for (let i = 0; i < count; i++) {
+                const startAngle = currentAngle + i * sliceAngle;
+                const endAngle = startAngle + sliceAngle;
+                const palette = WHEEL_COLORS[i % WHEEL_COLORS.length];
+
+                // Draw Slice
+                ctx.beginPath();
+                ctx.moveTo(center, center);
+                ctx.arc(center, center, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = palette.bg;
+                ctx.fill();
+
+                // Divider line
+                ctx.lineWidth = count > 40 ? 1 : 2;
+                ctx.strokeStyle = '#121218';
+                ctx.stroke();
+
+                // Draw Participant Name
+                ctx.save();
+                ctx.translate(center, center);
+                ctx.rotate(startAngle + sliceAngle / 2);
+
+                ctx.fillStyle = palette.text;
+                const fontSize = count > 50 ? 10 : count > 30 ? 12 : count > 16 ? 14 : 16;
+                ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+
+                let label = activeParticipants[i].name;
+                const maxChars = count > 35 ? 14 : 20;
+                if (label.length > maxChars) {
+                    label = label.slice(0, maxChars - 1) + '…';
+                }
+
+                ctx.fillText(label, radius - 18, 0);
+                ctx.restore();
+            }
+        }
+
+        function spinWheel() {
+            if (isSpinning) return;
+            if (activeParticipants.length === 0) {
+                showToast("No hay participantes activos en la ruleta.", "error");
+                return;
+            }
+            if (activeParticipants.length === 1) {
+                currentSelectedWinner = activeParticipants[0];
+                triggerWinnerCelebration(currentSelectedWinner);
+                return;
+            }
+
+            sound.init();
+            sound.startSpinMusic();
+            isSpinning = true;
+            updateSpinButtonState();
+
+            const duration = 5600; // 5.6 seconds suspense spin
+            const startAngle = currentAngle;
+            const extraSpins = (7 + Math.floor(Math.random() * 5)) * 2 * Math.PI;
+            const randomOffset = Math.random() * 2 * Math.PI;
+            const targetAngle = startAngle + extraSpins + randomOffset;
+            const startTime = performance.now();
+
+            const pointerEl = document.getElementById('wheel-pointer');
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+
+                // Quintic ease-out for dramatic deceleration
+                const easeOut = 1 - Math.pow(1 - progress, 5);
+                currentAngle = startAngle + (targetAngle - startAngle) * easeOut;
+
+                // Tick sound & pointer bounce when crossing segment boundary
+                const currentIdx = getSegmentIndexAtPointer(currentAngle, activeParticipants.length);
+                if (currentIdx !== lastTickIndex) {
+                    lastTickIndex = currentIdx;
+                    sound.playTick();
+                    if (pointerEl) {
+                        pointerEl.classList.remove('pointer-tick');
+                        void pointerEl.offsetWidth;
+                        pointerEl.classList.add('pointer-tick');
+                    }
+                }
+
+                drawWheel();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    sound.stopSpinMusic();
+                    isSpinning = false;
+                    updateSpinButtonState();
+                    const winnerIdx = getSegmentIndexAtPointer(currentAngle, activeParticipants.length);
+                    currentSelectedWinner = activeParticipants[winnerIdx];
+                    if (currentSelectedWinner) {
+                        triggerWinnerCelebration(currentSelectedWinner);
+                    }
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        function triggerWinnerCelebration(winner) {
+            sound.playWinFanfare();
+
+            // Launch EY-themed confetti
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 110,
+                    spread: 80,
+                    origin: { y: 0.6 },
+                    colors: ['#FFE600', '#FFFFFF', '#2E2E38']
+                });
+            }
+
+            const roundNum = pastWinners.length + 1;
+            document.getElementById('winner-round-label').textContent = `GANADOR PREMIO #${roundNum}`;
+            document.getElementById('winner-modal-name').textContent = winner.name;
+            document.getElementById('winner-modal-email').textContent = winner.email;
+
+            const modal = document.getElementById('winner-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // ---------------------------------------------------------------------
+        // 8. UI RENDERING & LISTS
+        // ---------------------------------------------------------------------
+        function updateSpinButtonState() {
+            const mainBtn = document.getElementById('main-spin-btn');
+            const centerBtn = document.getElementById('center-spin-btn');
+            const btnText = document.getElementById('spin-btn-text');
+            const statusText = document.getElementById('wheel-status-text');
+
+            if (isSpinning) {
+                mainBtn.disabled = true;
+                centerBtn.disabled = true;
+                btnText.textContent = 'GIRANDO...';
+                statusText.textContent = '¡Mucha suerte a todos los participantes!';
+            } else if (activeParticipants.length === 0) {
+                mainBtn.disabled = true;
+                centerBtn.disabled = true;
+                btnText.textContent = 'ESPERANDO REGISTROS';
+                statusText.textContent = 'Escanea el código QR para agregar participantes.';
+            } else {
+                mainBtn.disabled = false;
+                centerBtn.disabled = false;
+                btnText.textContent = '¡GIRAR RULETA!';
+                statusText.textContent = `${activeParticipants.length} participante${activeParticipants.length === 1 ? '' : 's'} listo${activeParticipants.length === 1 ? '' : 's'} para ganar.`;
+            }
+        }
+
+        function updateUI() {
+            // Update counters
+            document.getElementById('header-active-count').textContent = activeParticipants.length;
+            document.getElementById('sidebar-active-count').textContent = activeParticipants.length;
+            document.getElementById('winners-count-badge').textContent = pastWinners.length;
+
+            // Render Active Participants List
+            const searchTerm = (document.getElementById('participant-search').value || '').toLowerCase();
+            const filtered = activeParticipants.filter(p =>
+                p.name.toLowerCase().includes(searchTerm) ||
+                p.email.toLowerCase().includes(searchTerm)
+            );
+
+            const pListEl = document.getElementById('participants-list');
+            const pEmptyEl = document.getElementById('participants-empty');
+
+            if (filtered.length === 0) {
+                pListEl.innerHTML = '';
+                pListEl.appendChild(pEmptyEl);
+                pEmptyEl.classList.remove('hidden');
+            } else {
+                pEmptyEl.classList.add('hidden');
+                pListEl.innerHTML = filtered.map((p, idx) => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-ey-dark border border-ey-slate/70 hover:border-ey-yellow/40 transition">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-lg bg-ey-slate text-ey-yellow text-[11px] font-bold flex items-center justify-center shrink-0">
+                                ${idx + 1}
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</div>
+                                <div class="text-[11px] text-ey-lightGray truncate">${escapeHtml(p.email)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Render Winners List & Reincorporate All Button
+            const wListEl = document.getElementById('winners-list');
+            const wEmptyEl = document.getElementById('winners-empty');
+            const reincorporateAllBtn = document.getElementById('reincorporate-all-sidebar-btn');
+
+            if (pastWinners.length === 0) {
+                reincorporateAllBtn.classList.add('hidden');
+                reincorporateAllBtn.classList.remove('flex');
+                wListEl.innerHTML = '';
+                wListEl.appendChild(wEmptyEl);
+                wEmptyEl.classList.remove('hidden');
+            } else {
+                reincorporateAllBtn.classList.remove('hidden');
+                reincorporateAllBtn.classList.add('flex');
+                wEmptyEl.classList.add('hidden');
+
+                wListEl.innerHTML = pastWinners.map((w, idx) => `
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-ey-dark border border-ey-yellow/30">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="px-2 py-1 rounded-lg bg-ey-yellow text-ey-black text-[11px] font-black shrink-0">
+                                #${w.wonOrder || idx + 1}
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-white truncate">${escapeHtml(w.name)}</div>
+                                <div class="text-[11px] text-ey-lightGray truncate">${escapeHtml(w.email)}</div>
+                            </div>
+                        </div>
+                        <button type="button" data-reincorporate-id="${w.id}" title="Devolver este ganador a la ruleta"
+                            class="reincorporate-single-btn px-2.5 py-1.5 rounded-lg bg-ey-slate hover:bg-ey-yellow hover:text-ey-black text-ey-yellow text-[11px] font-bold shrink-0 transition cursor-pointer">
+                            Reincorporar
+                        </button>
+                    </div>
+                `).join('');
+
+                // Attach individual reincorporate listeners
+                wListEl.querySelectorAll('.reincorporate-single-btn').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const id = btn.getAttribute('data-reincorporate-id');
+                        const target = pastWinners.find(item => item.id === id);
+                        if (target) {
+                            await reincorporateSingleWinner(target);
+                        }
+                    });
+                });
+            }
+
+            updateSpinButtonState();
+            drawWheel();
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // ---------------------------------------------------------------------
+        // 9. VIEW SWITCHING & EVENT LISTENERS
+        // ---------------------------------------------------------------------
+        function applyActiveView() {
+            const regView = document.getElementById('register-view');
+            const hostView = document.getElementById('host-view');
+
+            if (isRegisterMode) {
+                hostView.classList.add('hidden');
+                hostView.classList.remove('flex');
+                regView.classList.remove('hidden');
+                regView.classList.add('flex');
+            } else {
+                regView.classList.add('hidden');
+                regView.classList.remove('flex');
+                hostView.classList.remove('hidden');
+                hostView.classList.add('flex');
+                renderQRCodes();
+                setTimeout(resizeCanvas, 50);
+            }
+        }
+
+        // Mobile Registration Form Submit
+        document.getElementById('registration-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById('reg-name');
+            const emailInput = document.getElementById('reg-email');
+            const errorBox = document.getElementById('reg-error-box');
+            const errorText = document.getElementById('reg-error-text');
+            const submitBtn = document.getElementById('reg-submit-btn');
+
+            errorBox.classList.add('hidden');
+            submitBtn.disabled = true;
+
+            try {
+                const registered = await registerParticipant(nameInput.value, emailInput.value);
+                document.getElementById('registered-user-name').textContent = registered.name;
+                document.getElementById('registered-user-email').textContent = registered.email;
+
+                document.getElementById('reg-form-container').classList.add('hidden');
+                document.getElementById('reg-success-container').classList.remove('hidden');
+                showToast("¡Registro exitoso! Ya estás en la ruleta.", "success");
+            } catch (err) {
+                errorText.textContent = err.message || "No se pudo completar el registro.";
+                errorBox.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+
+        document.getElementById('register-another-btn').addEventListener('click', () => {
+            document.getElementById('reg-name').value = '';
+            document.getElementById('reg-email').value = '';
+            document.getElementById('reg-error-box').classList.add('hidden');
+            document.getElementById('reg-success-container').classList.add('hidden');
+            document.getElementById('reg-form-container').classList.remove('hidden');
+        });
+
+        document.getElementById('switch-to-host-btn').addEventListener('click', () => {
+            isRegisterMode = false;
+            applyActiveView();
+        });
+
+        document.getElementById('open-mobile-sim-btn').addEventListener('click', () => {
+            isRegisterMode = true;
+            applyActiveView();
+        });
+
+        // Wheel Spin Triggers
+        document.getElementById('main-spin-btn').addEventListener('click', spinWheel);
+        document.getElementById('center-spin-btn').addEventListener('click', spinWheel);
+
+        // Confirm Winner & Remove from Wheel
+        document.getElementById('confirm-winner-btn').addEventListener('click', async () => {
+            if (!currentSelectedWinner) return;
+            const winner = currentSelectedWinner;
+            currentSelectedWinner = null;
+
+            const modal = document.getElementById('winner-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            await markParticipantAsWinner(winner);
+            showToast(`${winner.name} registrado como ganador y eliminado de la ruleta.`, "success");
+        });
+
+        // Reincorporate All Winners (Sidebar & Admin Modal)
+        document.getElementById('reincorporate-all-sidebar-btn').addEventListener('click', async () => {
+            const ok = await customConfirm(
+                "Reincorporar ganadores",
+                "¿Deseas regresar a todos los ganadores previos de vuelta a la ruleta para que vuelvan a participar?"
+            );
+            if (ok) await restoreAllWinners();
+        });
+
+        document.getElementById('restore-winners-btn').addEventListener('click', async () => {
+            const ok = await customConfirm(
+                "Devolver ganadores previos",
+                "¿Deseas reincorporar a todos los ganadores previos a la ruleta?"
+            );
+            if (ok) {
+                await restoreAllWinners();
+                document.getElementById('admin-modal').classList.add('hidden');
+                document.getElementById('admin-modal').classList.remove('flex');
+            }
+        });
+
+        // Copy Registration Link
+        document.getElementById('copy-link-btn').addEventListener('click', () => {
+            const regUrl = getRegistrationUrl();
+            const tempInput = document.createElement('input');
+            tempInput.value = regUrl;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast("Enlace de registro copiado al portapapeles.", "success");
+        });
+
+        // Update Custom Public QR URL
+        document.getElementById('update-qr-url-btn').addEventListener('click', () => {
+            const val = document.getElementById('custom-qr-url-input').value.trim();
+            if (!val) {
+                customBaseUrl = '';
+                localStorage.removeItem('ey_custom_qr_base_url');
+                renderQRCodes();
+                showToast("Enlace personalizado restablecido.", "info");
+                return;
+            }
+            if (!/^https?:\/\//i.test(val)) {
+                showToast("El enlace debe comenzar con https:// o http://", "error");
+                return;
+            }
+            customBaseUrl = val;
+            localStorage.setItem('ey_custom_qr_base_url', customBaseUrl);
+            renderQRCodes();
+            showToast("¡Código QR actualizado con tu enlace público!", "success");
+        });
+
+        // Download Standalone HTML for Hosting
+        document.getElementById('download-standalone-btn').addEventListener('click', () => {
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ruleta-convivio-ey.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("Archivo ruleta-convivio-ey.html descargado.", "success");
+        });
+
+        // QR Expand Modal
+        document.getElementById('expand-qr-btn').addEventListener('click', () => {
+            renderQRCodes();
+            const modal = document.getElementById('qr-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        });
+        document.getElementById('close-qr-modal-btn').addEventListener('click', () => {
+            const modal = document.getElementById('qr-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        });
+
+        // Admin Modal & Manual Add
+        const openAdminModal = () => {
+            const modal = document.getElementById('admin-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+        document.getElementById('toggle-admin-btn').addEventListener('click', openAdminModal);
+        document.getElementById('toggle-manual-add-btn').addEventListener('click', openAdminModal);
+        document.getElementById('close-admin-modal-btn').addEventListener('click', () => {
+            const modal = document.getElementById('admin-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        });
+
+        document.getElementById('manual-add-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nameEl = document.getElementById('manual-name');
+            const emailEl = document.getElementById('manual-email');
+            try {
+                await registerParticipant(nameEl.value, emailEl.value);
+                nameEl.value = '';
+                emailEl.value = '';
+                showToast("Participante agregado a la ruleta.", "success");
+            } catch (err) {
+                showToast(err.message, "error");
+            }
+        });
+
+        document.getElementById('seed-demo-btn').addEventListener('click', async () => {
+            await seedDemoParticipants();
+        });
+
+        document.getElementById('reset-all-btn').addEventListener('click', async () => {
+            const ok = await customConfirm(
+                "Reiniciar todo el sorteo",
+                "Esta acción eliminará todos los participantes registrados y el historial de ganadores. ¿Deseas continuar?"
+            );
+            if (ok) {
+                await resetEntireRaffle();
+                document.getElementById('admin-modal').classList.add('hidden');
+                document.getElementById('admin-modal').classList.remove('flex');
+            }
+        });
+
+        // Search Filter
+        document.getElementById('participant-search').addEventListener('input', updateUI);
+
+        // Sound Toggle
+        document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+            sound.muted = !sound.muted;
+            if (sound.muted) {
+                sound.stopSpinMusic();
+            } else if (isSpinning) {
+                sound.startSpinMusic();
+            }
+            document.getElementById('sound-icon-on').classList.toggle('hidden', sound.muted);
+            document.getElementById('sound-icon-off').classList.toggle('hidden', !sound.muted);
+            showToast(sound.muted ? "Sonido silenciado" : "Sonido activado", "info");
+        });
+
+        // Responsive Resize
+        window.addEventListener('resize', resizeCanvas);
+
+        // Boot Application
+        window.addEventListener('load', async () => {
+            applyActiveView();
+            await initBackend();
+        });
+    </script>
+</body>
+</html>
