@@ -867,6 +867,185 @@
         const ALLOWED_EY_DOMAINS = ['@gt.ey.com', '@cr.ey.com', '@pa.ey.com', '@sl.ey.com'];
         const CLOUD_CONFIG_STORAGE_KEY = 'ey_raffle_cloud_config_json';
 
+        function getEffectiveCloudConfig() {
+            const saved = localStorage.getItem(CLOUD_CONFIG_STORAGE_KEY);
+            if (saved) {
+                try {
+                    const parsedSaved = JSON.parse(saved);
+                    if (parsedSaved && parsedSaved.projectId && parsedSaved.apiKey) {
+                        return parsedSaved;
+                    }
+                } catch {}
+            }
+            const embeddedEl = document.getElementById('embedded-cloud-config');
+            if (embeddedEl && embeddedEl.textContent) {
+                try {
+                    const parsedEmbedded = JSON.parse(embeddedEl.textContent.trim());
+                    if (parsedEmbedded && parsedEmbedded.projectId && parsedEmbedded.apiKey) {
+                        return parsedEmbedded;
+                    }
+                } catch {}
+            }
+            return null;
+        }
+
+        function validateEYEmail(email) {
+            const normalized = String(email || '').trim().toLowerCase();
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(normalized)) {
+                throw new Error("Ingresa un correo electrónico corporativo válido.");
+            }
+            const hasValidDomain = ALLOWED_EY_DOMAINS.some(domain => normalized.endsWith(domain));
+            if (!hasValidDomain) {
+                throw new Error("Solo se permiten correos de EY con dominio @gt.ey.com, @cr.ey.com, @pa.ey.com o @sl.ey.com.");
+            }
+            return normalized;
+        }
+
+        function validateFullName(name) {
+            const cleaned = String(name || '').trim().replace(/\s+/g, ' ');
+            const parts = cleaned.split(' ').filter(Boolean);
+            if (parts.length < 2) {
+                throw new Error("Por favor ingresa tu nombre y apellido completos.");
+            }
+            return cleaned;
+        }
+
+        function loadLocalParticipants() {
+            try {
+                const raw = localStorage.getItem('ey_raffle_local_participants_v1');
+                return raw ? JSON.parse(raw) : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function saveLocalParticipants(list) {
+            try {
+                localStorage.setItem('ey_raffle_local_participants_v1', JSON.stringify(list));
+            } catch {}
+            processParticipantsList(list);
+        }
+
+        function processParticipantsList(list) {
+            allParticipants = Array.isArray(list) ? list : [];
+            activeParticipants = allParticipants.filter(p => p.status !== 'winner');
+            pastWinners = allParticipants
+                .filter(p => p.status === 'winner')
+                .sort((a, b) => (a.wonOrder || 0) - (b.wonOrder || 0));
+            updateUI();
+        }
+
+        async function initBackend() {
+            if (unsubscribeSnapshot) {
+                try { unsubscribeSnapshot(); } catch {}
+                unsubscribeSnapshot = null;
+            }
+
+            const textarea = document.getElementById('cloud-config-textarea');
+            const cfg = getEffectiveCloudConfig();
+            if (textarea && cfg && !textarea.value.trim()) {
+                textarea.value = JSON.stringify(cfg);
+            }
+
+            const hasGlobalConfig = typeof __firebase_config !== 'undefined' && __firebase_config;
+            const finalConfig = cfg || (hasGlobalConfig ? JSON.parse(__firebase_config) : null);
+
+            if (!finalConfig || !finalConfig.projectId || !finalConfig.apiKey) {
+                useFirebase = false;
+                updateCloudStatusUI(false, "Modo Local (Sin configuración de nube)");
+                processParticipantsList(loadLocalParticipants());
+                return;
+            }
+
+            try {
+                const firebaseApp = initializeApp(finalConfig, 'ey-raffle-live-app');
+                auth = getAuth(firebaseApp);
+                db = getFirestore(firebaseApp);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                useFirebase = true;
+                updateCloudStatusUI(true, `Nube Activa (${finalConfig.projectId})`);
+
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'ey_raffle_participants');
+                unsubscribeSnapshot = onSnapshot(colRef, (snapshot) => {
+                    const items = [];
+                    snapshot.forEach((docSnap) => {
+                        items.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    items.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                    processParticipantsList(items);
+                }, (err) => {
+                    useFirebase = false;
+                    updateCloudStatusUI(false, `Error Firestore: ${err.code || err.message}`);
+                    processParticipantsList(loadLocalParticipants());
+                });
+            } catch (err) {
+                useFirebase = false;
+                updateCloudStatusUI(false, `Error Auth/Conexión: ${err.code || err.message}`);
+                processParticipantsList(loadLocalParticipants());
+            }
+        }
+
+        async function registerParticipant(rawName, rawEmail) {
+            const name = validateFullName(rawName);
+            const email = validateEYEmail(rawEmail);
+
+            const duplicate = allParticipants.find(p => String(p.email || '').toLowerCase() === email);
+            if (duplicate) {
+                throw new Error(`El correo ${email} ya fue registrado en este sorteo.`);
+            }
+
+            const newId = 'p_' + email.replace(/[^a-z0-9]/g, '_');
+            const newParticipant = {
+                id: newId,
+                name,
+                email,
+                status: 'active',
+                wonOrder: null,
+                createdAt: Date.now()
+            };
+
+            if (useFirebase && db) {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'ey_raffle_participants', newId);
+                const existingSnap = await getDoc(docRef);
+                if (existingSnap.exists()) {
+                    throw new Error(`El correo ${email} ya fue registrado en este sorteo.`);
+                }
+                await setDoc(docRef, newParticipant);
+            } else {
+                const current = loadLocalParticipants();
+                current.push(newParticipant);
+                saveLocalParticipants(current);
+            }
+
+            return newParticipant;
+        }
+
+        async function markParticipantAsWinner(winner) {
+            const nextOrder = pastWinners.length + 1;
+            if (useFirebase && db) {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'ey_raffle_participants', winner.id);
+                await updateDoc(docRef, {
+                    status: 'winner',
+                    wonOrder: nextOrder
+                });
+            } else {
+                const current = loadLocalParticipants();
+                const idx = current.findIndex(p => p.id === winner.id);
+                if (idx !== -1) {
+                    current[idx].status = 'winner';
+                    current[idx].wonOrder = nextOrder;
+                    saveLocalParticipants(current);
+                }
+            }
+        }
+
         function updateCloudStatusUI(connected, labelText) {
             const dot = document.getElementById('cloud-sync-dot');
             const label = document.getElementById('cloud-sync-label');
