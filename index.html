@@ -581,6 +581,7 @@
                 </p>
                 <textarea id="cloud-config-textarea" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'
                     class="w-full px-3 py-2 bg-ey-dark border border-ey-slate rounded-xl text-[11px] font-mono text-white placeholder-gray-500 focus:outline-none focus:border-ey-yellow"></textarea>
+                <p id="cloud-error-detail" class="hidden text-[11px] text-red-300 bg-red-950/60 border border-red-500/30 rounded-lg px-2.5 py-1.5"></p>
                 <div class="flex gap-2">
                     <button id="save-cloud-config-btn" type="button"
                         class="flex-1 py-2 px-3 rounded-xl bg-ey-yellow hover:bg-ey-yellowHover text-ey-black font-bold text-xs transition cursor-pointer">
@@ -870,6 +871,7 @@
             const dot = document.getElementById('cloud-sync-dot');
             const label = document.getElementById('cloud-sync-label');
             const adminBadge = document.getElementById('admin-cloud-badge');
+            const errDetail = document.getElementById('cloud-error-detail');
             if (dot && label) {
                 dot.className = connected
                     ? 'w-2 h-2 rounded-full bg-green-400 animate-pulse'
@@ -882,195 +884,13 @@
                     ? 'text-[10px] font-bold px-2 py-0.5 rounded bg-green-500/20 text-green-300'
                     : 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300';
             }
-        }
-
-        function getActiveCloudConfig() {
-            // 1. Environment config (Canvas preview)
-            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                return JSON.parse(__firebase_config);
-            }
-            // 2. Embedded config inside downloaded index.html (for GitHub Pages!)
-            const embeddedEl = document.getElementById('embedded-cloud-config');
-            if (embeddedEl && embeddedEl.textContent.trim()) {
-                try {
-                    return JSON.parse(embeddedEl.textContent.trim());
-                } catch {}
-            }
-            // 3. Saved in browser localStorage
-            const saved = localStorage.getItem(CLOUD_CONFIG_STORAGE_KEY);
-            if (saved) {
-                try {
-                    return JSON.parse(saved);
-                } catch {}
-            }
-            return null;
-        }
-
-        function validateEYEmail(email) {
-            const clean = email.trim().toLowerCase();
-            const basicRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (!basicRegex.test(clean)) {
-                return { valid: false, message: "Ingresa un formato de correo electrónico válido." };
-            }
-            const hasAllowedDomain = ALLOWED_EY_DOMAINS.some(domain => clean.endsWith(domain));
-            if (!hasAllowedDomain) {
-                return { 
-                    valid: false, 
-                    message: "Solo se permiten correos corporativos EY (@gt.ey.com, @cr.ey.com, @pa.ey.com o @sl.ey.com)." 
-                };
-            }
-            return { valid: true, email: clean };
-        }
-
-        function emailToDocId(email) {
-            return email.trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
-        }
-
-        // LocalStorage fallback helpers (if Firebase config is absent)
-        const LOCAL_STORAGE_KEY = `ey_raffle_participants_${appId}`;
-        function loadLocalParticipants() {
-            try {
-                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-                return raw ? JSON.parse(raw) : [];
-            } catch {
-                return [];
-            }
-        }
-        function saveLocalParticipants(list) {
-            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
-            processParticipantsSnapshot(list);
-        }
-
-        async function initBackend() {
-            try {
-                const firebaseConfig = getActiveCloudConfig();
-                const textarea = document.getElementById('cloud-config-textarea');
-                if (firebaseConfig && textarea && !textarea.value) {
-                    textarea.value = JSON.stringify(firebaseConfig);
-                }
-
-                if (firebaseConfig && firebaseConfig.projectId) {
-                    const app = initializeApp(firebaseConfig, 'ey-raffle-' + Date.now());
-                    auth = getAuth(app);
-                    db = getFirestore(app);
-
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-                    useFirebase = true;
-                    updateCloudStatusUI(true, 'Nube Activa (100+ Celulares)');
-                    subscribeToParticipants();
+            if (errDetail) {
+                if (connected) {
+                    errDetail.classList.add('hidden');
+                    errDetail.textContent = '';
                 } else {
-                    throw new Error("No cloud config found, using LocalStorage sync");
-                }
-            } catch (err) {
-                console.warn("Using LocalStorage mode:", err.message);
-                useFirebase = false;
-                updateCloudStatusUI(false, 'Modo Local (Configura Nube)');
-                processParticipantsSnapshot(loadLocalParticipants());
-                window.addEventListener('storage', (e) => {
-                    if (e.key === LOCAL_STORAGE_KEY) {
-                        processParticipantsSnapshot(loadLocalParticipants());
-                    }
-                });
-            }
-        }
-
-        function subscribeToParticipants() {
-            if (!useFirebase || !db) return;
-            if (unsubscribeSnapshot) unsubscribeSnapshot();
-            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'ey_raffle_participants');
-            unsubscribeSnapshot = onSnapshot(colRef, (snapshot) => {
-                const list = [];
-                snapshot.forEach((docSnap) => {
-                    list.push({ id: docSnap.id, ...docSnap.data() });
-                });
-                processParticipantsSnapshot(list);
-            }, (error) => {
-                console.error("Firestore listener error:", error);
-                showToast("Error de sincronización en la nube. Verifica las reglas de Firestore.", "error");
-            });
-        }
-
-        function processParticipantsSnapshot(list) {
-            allParticipants = list;
-            
-            // Active participants: status === 'active'
-            activeParticipants = list
-                .filter(p => p.status === 'active')
-                .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-
-            // Winners: status === 'winner', ordered by wonOrder ascending
-            pastWinners = list
-                .filter(p => p.status === 'winner')
-                .sort((a, b) => (a.wonOrder || 0) - (b.wonOrder || 0));
-
-            updateUI();
-        }
-
-        // ---------------------------------------------------------------------
-        // 5. DATA OPERATIONS (Register, Win/Remove, Reincorporate, Reset)
-        // ---------------------------------------------------------------------
-        async function registerParticipant(name, email) {
-            const cleanName = name.trim().replace(/\s+/g, ' ');
-            const nameParts = cleanName.split(' ');
-            if (nameParts.length < 2 || nameParts[0].length < 2 || nameParts[1].length < 2) {
-                throw new Error("Por favor ingresa tu nombre y apellido completos.");
-            }
-
-            const emailCheck = validateEYEmail(email);
-            if (!emailCheck.valid) {
-                throw new Error(emailCheck.message);
-            }
-            const cleanEmail = emailCheck.email;
-            const docId = emailToDocId(cleanEmail);
-
-            const newParticipant = {
-                id: docId,
-                name: cleanName,
-                email: cleanEmail,
-                status: 'active',
-                createdAt: Date.now(),
-                wonOrder: null
-            };
-
-            if (useFirebase && db) {
-                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'ey_raffle_participants', docId);
-                const existing = await getDoc(docRef);
-                if (existing.exists()) {
-                    throw new Error(`El correo ${cleanEmail} ya se encuentra registrado en el sorteo.`);
-                }
-                await setDoc(docRef, newParticipant);
-            } else {
-                const current = loadLocalParticipants();
-                if (current.some(p => p.email.toLowerCase() === cleanEmail || p.id === docId)) {
-                    throw new Error(`El correo ${cleanEmail} ya se encuentra registrado en el sorteo.`);
-                }
-                current.push(newParticipant);
-                saveLocalParticipants(current);
-            }
-            return newParticipant;
-        }
-
-        async function markParticipantAsWinner(participant) {
-            const nextOrder = pastWinners.length + 1;
-            if (useFirebase && db) {
-                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'ey_raffle_participants', participant.id);
-                await updateDoc(docRef, {
-                    status: 'winner',
-                    wonOrder: nextOrder,
-                    wonAt: Date.now()
-                });
-            } else {
-                const current = loadLocalParticipants();
-                const idx = current.findIndex(p => p.id === participant.id);
-                if (idx !== -1) {
-                    current[idx].status = 'winner';
-                    current[idx].wonOrder = nextOrder;
-                    current[idx].wonAt = Date.now();
-                    saveLocalParticipants(current);
+                    errDetail.textContent = `Detalle: ${labelText}. Revisa en Firebase -> Authentication -> Sign-in method que "Anónimo" esté habilitado.`;
+                    errDetail.classList.remove('hidden');
                 }
             }
         }
